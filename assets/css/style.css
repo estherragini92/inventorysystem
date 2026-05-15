@@ -1,0 +1,56 @@
+body.dark {
+  background: #111827;
+  color: white;
+}
+
+.navBtn {
+  background: white;
+  color: #166534;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: bold;
+}
+
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  text-align: center;
+}
+
+.card h3 {
+  font-size: 18px;
+  margin-bottom: 10px;
+}
+
+.card p {
+  font-size: 28px;
+  font-weight: bold;
+  color: #16a34a;
+}
+
+.tableHead {
+  padding: 12px;
+  text-align: left;
+}
+
+tbody td {
+  padding: 12px;
+  border-bottom: 1px solid #ddd;
+}
+
+.lowStock {
+  color: red;
+  font-weight: bold;
+}
+
+.goodStock {
+  color: green;
+  font-weight: bold;
+}

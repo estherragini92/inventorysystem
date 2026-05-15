@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Grocery Inventory System</title>
+
+  <!-- Tailwind -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Barcode -->
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode/dist/JsBarcode.all.min.js"></script>
+</head>
+
+<body class="bg-gray-100 font-sans">
+
+<div class="flex flex-col md:flex-row min-h-screen">
+
+  <!-- SIDEBAR -->
+  <nav class="w-full md:w-64 bg-gray-800 text-white p-6">
+
+    <h2 class="text-2xl font-bold mb-6">
+      Menu
+    </h2>
+
+    <ul class="space-y-4">
+
+      <li>
+        <a href="#"
+        onclick="showSection('dashboardSection')"
+        class="hover:text-yellow-400">
+          Dashboard
+        </a>
+      </li>
+
+      <li>
+        <a href="#"
+        onclick="showSection('inventorySection')"
+        class="hover:text-yellow-400">
+          Inventory
+        </a>
+      </li>
+
+      <li>
+        <a href="#"
+        onclick="showSection('reportsSection')"
+        class="hover:text-yellow-400">
+          Reports
+        </a>
+      </li>
+
+      <li>
+        <a href="#"
+        onclick="showSection('settingsSection')"
+        class="hover:text-yellow-400">
+          Settings
+        </a>
+      </li>
+
+    </ul>
+
+  </nav>
+
+  <!-- MAIN -->
+  <div class="flex-1 flex flex-col">
+
+    <!-- HEADER -->
+    <header id="mainHeader" class="bg-green-600 text-white p-6 text-center transition-all duration-300">
+
+      <h1 class="text-2xl md:text-3xl font-bold">
+        🛒 Grocery Shop Inventory
+      </h1>
+
+    </header>
+
+    <!-- CONTENT -->
+    <div class="p-4 md:p-6 overflow-y-auto">
+
+      <!-- ALERT -->
+      <div id="alertBox"
+      class="hidden p-3 rounded mb-4 text-white">
+      </div>
+
+      <!-- DASHBOARD -->
+      <div id="dashboardSection" class="section">
+
+        <!-- SUMMARY -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+
+          <div class="bg-white rounded-xl shadow p-4 text-center">
+            <h3 class="text-gray-500 text-sm">
+              Total Items
+            </h3>
+
+            <p id="summaryItems"
+            class="text-2xl font-bold text-blue-600">
+              0
+            </p>
+          </div>
+
+          <div class="bg-white rounded-xl shadow p-4 text-center">
+            <h3 class="text-gray-500 text-sm">
+              Quantity
+            </h3>
+
+            <p id="summaryQuantity"
+            class="text-2xl font-bold text-green-600">
+              0
+            </p>
+          </div>
+
+          <div class="bg-white rounded-xl shadow p-4 text-center">
+            <h3 class="text-gray-500 text-sm">
+              Value
+            </h3>
+
+            <p id="summaryValue"
+            class="text-2xl font-bold text-yellow-600">
+              ₹0
+            </p>
+          </div>
+
+          <div class="bg-white rounded-xl shadow p-4 text-center">
+
+            <h3 class="text-gray-500 text-sm">
+              Low Stock
+            </h3>
+
+            <p id="summaryLowStock"
+            onclick="showLowStockItems()"
+            class="text-2xl font-bold text-orange-600 cursor-pointer">
+              0
+            </p>
+
+          </div>
+
+          <div class="bg-white rounded-xl shadow p-4 text-center">
+
+            <h3 class="text-gray-500 text-sm">
+              Expired
+            </h3>
+
+            <p id="summaryExpired"
+            class="text-2xl font-bold text-red-600">
+              0
+            </p>
+
+          </div>
+
+        </div>
+
+        <!-- PIE CHART -->
+        <div class="bg-white rounded-xl shadow p-6 mb-6">
+
+          <h2 class="text-xl font-bold mb-6 text-gray-700">
+            Category Stock Pie Chart
+          </h2>
+
+          <div class="flex justify-center">
+
+            <canvas
+              id="stockChart"
+              class="w-full max-w-[300px] max-h-[300px]">
+            </canvas>
+
+          </div>
+
+        </div>
+
+        <!-- BAR CHART -->
+        <div class="bg-white rounded-xl shadow p-6">
+
+          <h2 class="text-xl font-bold mb-4 text-gray-700">
+            Product Price Variation Chart
+          </h2>
+
+          <canvas id="barChart"></canvas>
+
+        </div>
+
+      </div>
+      <!-- END DASHBOARD -->
+
+
+      <!-- INVENTORY -->
+      <div id="inventorySection"
+      class="section hidden">
+
+        <!-- TOP BAR -->
+        
+<div class="flex flex-col lg:flex-row gap-4 lg:items-center lg:justify-between mb-6">
+
+  <div class="flex gap-3">
+
+    <!-- ADD BUTTON -->
+    <button
+      onclick="openAddModal()"
+      class="bg-green-600 hover:bg-green-700 text-white px-5 py-3 rounded-lg">
+
+      + Add Item
+
+    </button>
+
+    <!-- DELETE BUTTON -->
+    <button
+  onclick="openDeleteModal()"
+  class="bg-red-600 hover:bg-red-700 text-white px-5 py-3 rounded-lg">
+
+  Delete Item
+
+</button>
+  </div>
+
+  <div class="flex flex-col md:flex-row gap-4">
+
+    <select id="filterCategory"
+      class="p-2 border border-green-400 rounded-lg bg-green-50 text-gray-800 focus:ring-2 focus:ring-green-400 outline-none">
+
+      <option value="All">All Categories</option>
+
+    </select>
+
+    <input
+      type="text"
+      id="searchItem"
+      placeholder="Search Item"
+      class="p-2 border rounded-lg">
+
+    <select id="filterAge"
+      class="p-2 border border-green-400 rounded-lg bg-green-50 text-gray-800 focus:ring-2 focus:ring-green-400 outline-none">
+
+      <option value="All">All</option>
+      <option value="New">New</option>
+      <option value="Old">Old</option>
+
+    </select>
+
+  </div>
+
+</div>
+        <!-- TABLE -->
+        <div class="overflow-x-auto bg-white rounded-xl shadow">
+
+          <table class="min-w-full text-center">
+
+            <thead class="bg-green-700">
+
+              <tr>
+
+                <th class="p-3">SKU</th>
+                <th class="p-3">Barcode</th>
+                <th class="p-3">Item</th>
+                <th class="p-3">Category</th>
+                <th class="p-3">Qty</th>
+                <th class="p-3">Price / Unit</th>
+                <th class="p-3">Invoice No</th>
+                <th class="p-3">MFG</th>
+                <th class="p-3">EXP</th>
+                <th class="p-3">Status</th>
+                <th class="p-3">Actions</th>
+
+              </tr>
+
+            </thead>
+
+            <tbody id="inventoryTable"></tbody>
+
+          </table>
+
+        </div>
+
+      </div>
+      <!-- END INVENTORY -->
+
+
+      <!-- REPORTS -->
+      <div id="reportsSection"
+      class="section hidden">
+
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+
+          <div>
+
+            <h2 class="text-2xl font-bold text-gray-800">
+              Inventory Reports
+            </h2>
+
+            <p class="text-gray-500 text-sm">
+              Export and manage inventory reports
+            </p>
+
+          </div>
+
+          <button
+            onclick="exportAllReports()"
+            class="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg shadow-md transition">
+
+            Export CSV
+
+          </button>
+
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+          <div class="bg-white rounded-xl shadow p-5">
+
+            <h2 class="font-bold text-red-600 mb-4">
+              Low Stock
+            </h2>
+
+            <ul id="lowStockReport"
+            class="space-y-3">
+            </ul>
+
+          </div>
+
+          <div class="bg-white rounded-xl shadow p-5">
+
+            <h2 class="font-bold text-yellow-600 mb-4">
+              Expired
+            </h2>
+
+            <ul id="expiredReport"
+            class="space-y-3">
+            </ul>
+
+          </div>
+
+          <div class="bg-white rounded-xl shadow p-5">
+
+            <h2 class="font-bold text-green-600 mb-4">
+              New Products
+            </h2>
+
+            <ul id="newProductsReport"
+            class="space-y-3">
+            </ul>
+
+          </div>
+
+        </div>
+
+      </div>
+      <!-- END REPORTS -->
+
+
+      <!-- SETTINGS -->
+      <div
+      id="settingsSection"
+      class="section hidden">
+
+        <div class="bg-white rounded-xl shadow p-6">
+
+          <h2 class="text-2xl font-bold mb-6 text-gray-800">
+            ⚙️ Settings
+          </h2>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+
+            <button
+              onclick="toggleDarkMode()"
+              class="bg-gray-800 hover:bg-black text-white px-4 py-2 text-sm rounded-lg">
+
+              Dark Mode
+
+            </button>
+
+            <button
+              onclick="resetInventoryData()"
+              class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 text-sm rounded-lg">
+
+              Reset
+
+            </button>
+
+            <button
+              onclick="downloadInventoryBackup()"
+              class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 text-sm rounded-lg">
+
+              Backup
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+      <!-- END SETTINGS -->
+
+    </div>
+  </div>
+</div>
+
+<!-- ADD MODAL -->
+<div
+id="addItemModal"
+class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 overflow-y-auto">
+
+  <div class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="relative w-full max-w-4xl overflow-hidden rounded-3xl bg-white shadow-[0_20px_70px_rgba(0,0,0,0.35)]">
+
+      <!-- TOP DESIGN -->
+      <div class="absolute top-0 right-0 w-72 h-72 bg-green-200 rounded-full blur-3xl opacity-40 -translate-y-24 translate-x-24"></div>
+
+      <!-- HEADER -->
+      <div class="relative bg-gradient-to-r from-green-600 via-emerald-500 to-teal-500 px-8 py-6 flex items-center justify-between">
+
+        <div>
+
+          <h2 class="text-3xl md:text-4xl font-extrabold text-white tracking-wide">
+            Add Inventory Item
+          </h2>
+
+          <p class="text-green-100 mt-2 text-sm">
+            Easily manage your grocery stock details
+          </p>
+
+        </div>
+
+        <button
+          onclick="closeAddModal()"
+          class="w-12 h-12 rounded-full bg-white/20 hover:bg-red-500 text-white text-3xl transition-all duration-300 flex items-center justify-center">
+
+          &times;
+
+        </button>
+
+      </div>
+
+      <!-- FORM -->
+      <form
+      id="itemForm"
+      class="relative grid grid-cols-1 md:grid-cols-2 gap-6 p-8 bg-gradient-to-br from-white to-green-50">
+
+        <!-- ITEM NAME -->
+        <div>
+
+          <label class="block mb-2 text-sm font-bold text-gray-700 tracking-wide">
+            Item Name
+          </label>
+
+          <input
+            type="text"
+            id="itemName"
+            placeholder="Enter Item Name"
+            required
+            class="w-full rounded-2xl border border-gray-300 bg-white px-5 py-4 shadow-sm focus:border-green-500 focus:ring-4 focus:ring-green-200 outline-none transition-all duration-300">
+
+        </div>
+
+        <!-- CATEGORY -->
+        <div>
+
+          <label class="block mb-2 text-sm font-bold text-gray-700 tracking-wide">
+            Category
+          </label>
+
+          <input
+            type="text"
+            id="itemCategory"
+            placeholder="Enter Category"
+            required
+            class="w-full rounded-2xl border border-gray-300 bg-white px-5 py-4 shadow-sm focus:border-green-500 focus:ring-4 focus:ring-green-200 outline-none transition-all duration-300">
+
+        </div>
+
+        <!-- QUANTITY -->
+        <div>
+
+          <label class="block mb-2 text-sm font-bold text-gray-700 tracking-wide">
+            Quantity
+          </label>
+
+          <input
+            type="number"
+            id="itemQuantity"
+            placeholder="Enter Quantity"
+            required
+            class="w-full rounded-2xl border border-gray-300 bg-white px-5 py-4 shadow-sm focus:border-green-500 focus:ring-4 focus:ring-green-200 outline-none transition-all duration-300">
+
+        </div>
+
+        <!-- PRICE -->
+        <div>
+
+          <label class="block mb-2 text-sm font-bold text-gray-700 tracking-wide">
+            Price
+          </label>
+
+          <input
+            type="number"
+            id="itemPrice"
+            placeholder="Enter Price"
+            required
+            class="w-full rounded-2xl border border-gray-300 bg-white px-5 py-4 shadow-sm focus:border-green-500 focus:ring-4 focus:ring-green-200 outline-none transition-all duration-300">
+
+        </div>
+
+        <!-- UNIT -->
+        <div>
+
+          <label class="block mb-2 text-sm font-bold text-gray-700 tracking-wide">
+            Unit
+          </label>
+
+          <select
+            id="itemUnit"
+            required
+            class="w-full rounded-2xl border border-gray-300 bg-white px-5 py-4 shadow-sm focus:border-green-500 focus:ring-4 focus:ring-green-200 outline-none transition-all duration-300">
+
+            <option value="">Select Unit</option>
+            <option value="Kg">Kg</option>
+            <option value="Gram">Gram</option>
+            <option value="Liter">Liter</option>
+            <option value="ml">ml</option>
+            <option value="Piece">Piece</option>
+            <option value="Pack">Pack</option>
+            <option value="Bottle">Bottle</option>
+
+          </select>
+
+        </div>
+
+        <!-- MANUFACTURE DATE -->
+        <div>
+
+          <label class="block mb-2 text-sm font-bold text-gray-700 tracking-wide">
+            Manufacture Date
+          </label>
+
+          <input
+            type="date"
+            id="manufactureDate"
+            required
+            class="w-full rounded-2xl border border-gray-300 bg-white px-5 py-4 shadow-sm focus:border-green-500 focus:ring-4 focus:ring-green-200 outline-none transition-all duration-300">
+
+        </div>
+
+        <!-- EXPIRY DATE -->
+        <div class="md:col-span-2">
+
+          <label class="block mb-2 text-sm font-bold text-gray-700 tracking-wide">
+            Expiry Date
+          </label>
+
+          <input
+            type="date"
+            id="expiryDate"
+            required
+            class="w-full rounded-2xl border border-gray-300 bg-white px-5 py-4 shadow-sm focus:border-green-500 focus:ring-4 focus:ring-green-200 outline-none transition-all duration-300">
+
+        </div>
+
+        <!-- BUTTON -->
+        <div class="md:col-span-2 pt-2">
+
+          <button
+            type="submit"
+            class="w-full rounded-2xl bg-gradient-to-r from-green-600 to-emerald-500 py-4 text-lg font-bold text-white shadow-lg hover:scale-[1.02] hover:shadow-green-300 transition-all duration-300">
+
+            Save Item
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>
+<!-- EDIT MODAL -->
+<div
+id="editItemModal"
+class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 overflow-y-auto">
+
+  <div class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- MODAL BOX -->
+    <div class="bg-white w-full max-w-4xl rounded-3xl shadow-2xl relative overflow-hidden">
+
+      <!-- TOP HEADER -->
+      <div class="bg-gradient-to-r from-blue-600 to-cyan-500 px-8 py-6 flex items-center justify-between">
+
+        <div>
+          <h2 class="text-3xl font-bold text-white">
+            ✏️ Edit Inventory Item
+          </h2>
+
+          <p class="text-blue-100 text-sm mt-1">
+            Update grocery product details
+          </p>
+        </div>
+
+        <button
+          onclick="closeEditModal()"
+          class="w-10 h-10 rounded-full bg-white/20 hover:bg-red-500 text-white text-2xl flex items-center justify-center transition">
+
+          &times;
+
+        </button>
+
+      </div>
+
+      <!-- FORM -->
+      <form
+        id="editForm"
+        class="p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <input type="hidden" id="editIndex">
+
+        <!-- ITEM NAME -->
+        <div>
+          <label class="block mb-2 font-semibold text-gray-700">
+            Item Name
+          </label>
+
+          <input
+            type="text"
+            id="editName"
+            placeholder="Enter item name"
+            class="w-full border-2 border-blue-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 rounded-2xl p-4 outline-none transition">
+        </div>
+
+        <!-- CATEGORY -->
+        <div>
+          <label class="block mb-2 font-semibold text-gray-700">
+            Category
+          </label>
+
+          <input
+            type="text"
+            id="editCategory"
+            placeholder="Enter category"
+            class="w-full border-2 border-blue-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 rounded-2xl p-4 outline-none transition">
+        </div>
+
+        <!-- QUANTITY -->
+        <div>
+          <label class="block mb-2 font-semibold text-gray-700">
+            Quantity
+          </label>
+
+          <input
+            type="number"
+            id="editQuantity"
+            placeholder="Enter quantity"
+            class="w-full border-2 border-blue-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 rounded-2xl p-4 outline-none transition">
+        </div>
+
+        <!-- PRICE -->
+        <div>
+          <label class="block mb-2 font-semibold text-gray-700">
+            Price
+          </label>
+
+          <input
+            type="number"
+            id="editPrice"
+            placeholder="Enter price"
+            class="w-full border-2 border-blue-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 rounded-2xl p-4 outline-none transition">
+        </div>
+
+        <!-- UNIT -->
+        <div>
+          <label class="block mb-2 font-semibold text-gray-700">
+            Unit
+          </label>
+
+          <select
+            id="editUnit"
+            class="w-full border-2 border-blue-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 rounded-2xl p-4 outline-none transition bg-white">
+
+            <option value="Kg">Kg</option>
+            <option value="Gram">Gram</option>
+            <option value="Liter">Liter</option>
+            <option value="ml">ml</option>
+            <option value="Piece">Piece</option>
+            <option value="Pack">Pack</option>
+            <option value="Bottle">Bottle</option>
+
+          </select>
+        </div>
+
+        <!-- MANUFACTURE DATE -->
+        <div>
+          <label class="block mb-2 font-semibold text-gray-700">
+            Manufacture Date
+          </label>
+
+          <input
+            type="date"
+            id="editManufactureDate"
+            class="w-full border-2 border-blue-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 rounded-2xl p-4 outline-none transition">
+        </div>
+
+        <!-- EXPIRY DATE -->
+        <div class="md:col-span-2">
+          <label class="block mb-2 font-semibold text-gray-700">
+            Expiry Date
+          </label>
+
+          <input
+            type="date"
+            id="editExpiryDate"
+            class="w-full border-2 border-blue-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-100 rounded-2xl p-4 outline-none transition">
+        </div>
+
+        <!-- BUTTONS -->
+        <div class="md:col-span-2 flex flex-col md:flex-row gap-4 mt-4">
+
+          <button
+            type="submit"
+            class="flex-1 bg-gradient-to-r from-blue-600 to-cyan-500 hover:scale-[1.02] hover:shadow-xl text-white font-semibold py-4 rounded-2xl transition duration-300">
+
+            ✅ Update Item
+
+          </button>
+
+          <button
+            type="button"
+            onclick="closeEditModal()"
+            class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold py-4 rounded-2xl transition duration-300">
+
+            Cancel
+
+          </button>
+
+        </div>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>
+<!-- DELETE MODAL -->
+<div
+id="deleteItemModal"
+class="hidden fixed inset-0 bg-black/50 z-50 overflow-y-auto backdrop-blur-sm">
+
+  <div class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="relative w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-[0_20px_60px_rgba(0,0,0,0.25)] border border-gray-200">
+
+      <!-- HEADER -->
+      <div class="bg-gradient-to-r from-red-600 via-rose-500 to-pink-500 px-6 py-5 flex items-center justify-between">
+
+        <div>
+
+          <h2 class="text-3xl font-extrabold text-white tracking-wide">
+            Delete Inventory Item
+          </h2>
+
+          <p class="text-red-100 text-sm mt-1">
+            Remove products safely from inventory
+          </p>
+
+        </div>
+
+        <button
+          onclick="closeDeleteModal()"
+          class="w-10 h-10 rounded-full bg-white/20 hover:bg-black/30 text-white text-2xl transition-all duration-300">
+
+          &times;
+
+        </button>
+
+      </div>
+
+      <!-- FORM -->
+      <form
+      id="deleteForm"
+      class="grid grid-cols-1 gap-6 p-8 bg-gradient-to-br from-gray-50 to-red-50">
+
+        <!-- ITEM NAME -->
+        <div>
+
+          <label class="block mb-2 text-sm font-bold text-gray-700 tracking-wide">
+            Item Name
+          </label>
+
+          <input
+            type="text"
+            id="deleteName"
+            placeholder="Enter Item Name"
+            required
+            class="w-full rounded-2xl border border-gray-300 bg-white px-4 py-3 shadow-sm focus:border-red-500 focus:ring-4 focus:ring-red-200 outline-none transition-all duration-300">
+
+        </div>
+
+        <!-- SKU -->
+        <div>
+
+          <label class="block mb-2 text-sm font-bold text-gray-700 tracking-wide">
+            SKU Number
+          </label>
+
+          <input
+            type="number"
+            id="deleteSKU"
+            placeholder="Enter SKU"
+            required
+            class="w-full rounded-2xl border border-gray-300 bg-white px-4 py-3 shadow-sm focus:border-red-500 focus:ring-4 focus:ring-red-200 outline-none transition-all duration-300">
+
+        </div>
+
+        <!-- WARNING -->
+        <div class="rounded-2xl bg-red-100 border border-red-300 p-4">
+
+          <p class="text-red-700 font-semibold text-sm">
+            ⚠️ This action permanently deletes the item from inventory.
+          </p>
+
+        </div>
+
+        <!-- BUTTON -->
+        <button
+          type="submit"
+          class="w-full rounded-2xl bg-gradient-to-r from-red-600 to-pink-500 py-4 text-lg font-bold text-white shadow-lg hover:scale-[1.02] hover:shadow-red-300 transition-all duration-300">
+
+          Delete Item
+
+        </button>
+
+      </form>
+
+    </div>
+
+  </div>
+
+</div>
+<script src="./assets/js/script1.js"></script>
+</body>
+</html>
